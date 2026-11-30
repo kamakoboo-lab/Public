@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>公民プリント 赤文字暗記シート</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+    :root {
+      --red-ink: #dc2626;
+      --red-mask: #e11d48;
+      --red-mask-hover: #be123c;
+      --paper-bg: #ffffff;
+      --app-bg: #f1f5f9;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--app-bg);
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 赤文字タップ隠しボタン */
+    .blank-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 4.5rem;
+      padding: 0.125rem 0.55rem;
+      margin: 0.1rem 0.15rem;
+      border-radius: 0.375rem;
+      font-weight: 700;
+      font-size: 0.95em;
+      line-height: 1.45;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      vertical-align: baseline;
+      border: 1.5px solid transparent;
+      position: relative;
+    }
+
+    .blank-btn.hidden-ans {
+      background: repeating-linear-gradient(
+        -45deg,
+        #e11d48,
+        #e11d48 6px,
+        #be123c 6px,
+        #be123c 12px
+      );
+      color: transparent;
+      border-color: #9f1239;
+      box-shadow: 0 1px 2px rgba(159, 18, 57, 0.2);
+    }
+
+    .blank-btn.hidden-ans:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .blank-btn.hidden-ans:active {
+      transform: scale(0.97);
+    }
+
+    .blank-btn.hidden-ans::after {
+      content: 'タップで表示';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+    }
+
+    .blank-btn.revealed-ans {
+      background-color: #fef2f2;
+      color: var(--red-ink);
+      border-color: #fecaca;
+    }
+
+    .blank-btn.revealed-ans:hover {
+      background-color: #fee2e2;
+    }
+
+    /* プリント風セクション見出し */
+    .ws-heading {
+      display: inline-block;
+      border: 1.5px solid #334155;
+      background-color: #f8fafc;
+      padding: 0.15rem 0.6rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
+      border-radius: 0.25rem;
+    }
+
+    .ws-box {
+      border: 1.5px solid #475569;
+      border-radius: 0.375rem;
+      padding: 0.75rem 1rem;
+      background-color: #ffffff;
+    }
+
+    .ws-note-red {
+      font-size: 0.85rem;
+      color: #475569;
+    }
+
+    .ws-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .ws-table th,
+    .ws-table td {
+      border: 1px solid #64748b;
+      padding: 0.5rem 0.65rem;
+      vertical-align: top;
+    }
+
+    .ws-table th {
+      background-color: #f8fafc;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    /* スクロールバー調整 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- トップヘッダー -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="menuToggleBtn" type="button" class="lg:hidden inline-flex items-center justify-center p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none" aria-label="プリント一覧を開く">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-md bg-rose-600 text-white font-bold text-sm shrink-0">赤</span>
+          <h1 class="font-bold text-slate-800 text-sm sm:text-base truncate">公民プリント 暗記シート</h1>
+        </div>
+      </div>
+
+      <!-- コントロールボタン群 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="hidden sm:flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-lg">
+          <span>表示:</span>
+          <span id="headerProgressText" class="font-bold text-rose-600">0 / 0</span>
+        </div>
+        <button id="hideAllBtn" type="button" class="px-2.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-rose-600 text-white hover:bg-rose-700 active:scale-95 transition">
+          すべて隠す
+        </button>
+        <button id="showAllBtn" type="button" class="px-2.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 transition">
+          すべて表示
+        </button>
+      </div>
+    </div>
+
+    <!-- モバイル用 クイックプリント選択バー -->
+    <div class="lg:hidden border-t border-slate-100 bg-slate-50 px-3 py-2 flex items-center gap-2">
+      <label for="mobilePrintSelect" class="text-xs font-bold text-slate-500 shrink-0">プリント:</label>
+      <select id="mobilePrintSelect" class="flex-1 min-w-0 text-sm font-medium bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
+    </div>
+  </header>
+
+  <!-- モバイル用 サイドバーオーバーレイ -->
+  <div id="drawerBackdrop" class="fixed inset-0 bg-slate-900/40 z-40 hidden lg:hidden"></div>
+
+  <!-- メインレイアウト -->
+  <div class="flex-1 max-w-7xl w-full mx-auto flex relative">
+
+    <!-- 左サイドバー（プリント一覧） -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 lg:top-14 left-0 z-50 lg:z-10 h-full lg:h-[calc(100vh-3.5rem)] w-72 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-rose-600 uppercase tracking-wider">プリント一覧</p>
+          <p class="text-xs text-slate-500 mt-0.5">タップで切り替えできます</p>
+        </div>
+        <button id="closeDrawerBtn" type="button" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <nav id="printListNav" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-4"></nav>
+
+      <div class="p-3 border-t border-slate-100 bg-slate-50 text-xs text-slate-500 flex items-center justify-between">
+        <span>赤枠をタップで答えを表示</span>
+        <button id="resetAllStorageBtn" type="button" class="text-slate-500 hover:text-rose-600 underline">全履歴リセット</button>
+      </div>
+    </aside>
+
+    <!-- プリント表示エリア -->
+    <main class="flex-1 min-w-0 p-3 sm:p-6 lg:p-8">
+      <div id="sheetContainer" class="max-w-4xl mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-8">
+        <!-- JSで動的に描画 -->
+      </div>
+
+      <!-- 前後のプリント移動ボタン -->
+      <div class="max-w-4xl mx-auto mt-5 flex items-center justify-between gap-3">
+        <button id="prevPrintBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          <span>前のプリント</span>
+        </button>
+        <span id="pageIndicator" class="text-xs font-medium text-slate-500"></span>
+        <button id="nextPrintBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none shadow-sm transition">
+          <span>次のプリント</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // 赤文字穴埋めヘルパー
+    function b(id, text) {
+      return `<button type="button" class="blank-btn hidden-ans" data-blank-id="${id}" aria-label="答えを表示">${text}</button>`;
+    }
+
+    // プリントデータ定義（全12ページ・8プリント）
+    const PRINTS = [
+      {
+        id: 'p1',
+        chapter: '第2編 第2章',
+        title: '1 政治機構と国民生活 (1)',
+        pages: '1ページ',
+        render: () => `
+          <div class="border-b-2 border-slate-800 pb-3 mb-6 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-slate-500 block">第2編 第2章</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">1 政治機構と国民生活 (1)</h2>
+            </div>
+            <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">国会・三権抑制</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 左列 -->
+            <div class="space-y-6">
+              <section>
+                <div class="ws-heading">国会の地位と役割</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>〔 ① ${b('p1-1', '国民主権')} 〕…国の政治のあり方を決める権限は国民がもつ</p>
+                  <p class="pl-4 text-slate-600">↓ すべてを決めることは不可能</p>
+                  <p>〔 ② ${b('p1-2', '代表民主制')} 〕（ ${b('p1-2b', '間接民主制')} ）…国民の代表者が権力を行使</p>
+                  <div class="ws-box mt-2">
+                    <p class="font-semibold mb-1">国会…国民の代表者によって構成</p>
+                    <p>…〔 ③ ${b('p1-3', '国権の最高機関')} 〕，</p>
+                    <p class="mt-1">　〔 ④ ${b('p1-4', '唯一の立法機関')} 〕</p>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">国会の構成</div>
+                <div class="space-y-1.5 text-sm leading-relaxed">
+                  <p>二院制…〔 ⑤ ${b('p1-5', '衆議院')} 〕（任期4年） ＋ 〔 ⑥ ${b('p1-6', '参議院')} 〕（任期6年）</p>
+                  <p class="text-slate-600">…全国民を代表する選挙された議員によって組織</p>
+                </div>
+
+                <div class="mt-4">
+                  <p class="font-bold text-sm mb-1">・国会議員の特権</p>
+                  <p class="text-xs text-slate-600 mb-2">…国民の代表者としての行動に制限がかからないようにするために認められた特権</p>
+                  <div class="ws-box space-y-1.5 text-sm">
+                    <p>〔 ${b('p1-tok1', '不逮捕特権')} 〕…会期中は逮捕されない（第50条）</p>
+                    <p>〔 ${b('p1-tok2', '免責特権')} 〕…院内での発言などについて院外で責任を問われない</p>
+                  </div>
+                </div>
+
+                <div class="mt-4 space-y-2 text-sm leading-relaxed">
+                  <p class="font-bold">・国会の議決</p>
+                  <p>…衆議院と参議院両方の意思が合致する必要がある</p>
+                  <p>…合致しなかった場合は〔 ⑦ ${b('p1-7', '両院協議会')} 〕（両院各10名で組織）で協議</p>
+
+                  <div class="pt-2">
+                    <p class="font-semibold">⇔ 〔 ⑧ ${b('p1-8', '衆議院の優越')} 〕…以下については、衆議院の議決が優先される</p>
+                    <div class="ws-box mt-2 space-y-1.5">
+                      <p>〔 ${b('p1-y1', '法律案')} 〕の議決（第59条2項）</p>
+                      <p>〔 ${b('p1-y2', '予算')} 〕の議決（第60条2項）</p>
+                      <p>〔 ${b('p1-y3', '条約')} 〕の承認（第61条）</p>
+                      <p>〔 ${b('p1-y4', '内閣総理大臣の指名')} 〕（第67条2項）</p>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1.5">※任期が短く、解散があることで、民意をより反映していると考えられているから</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- 右列 -->
+            <div class="space-y-6">
+              <section>
+                <div class="ws-heading">国会の権限</div>
+                <div class="space-y-3 text-sm leading-relaxed">
+                  <p>・〔 ⑨ ${b('p1-9', '立法')} 〕に関する権限</p>
+                  <div class="ws-box space-y-1">
+                    <p>〔 ${b('p1-k1', '法律案')} 〕の議決（第59条）／条約の承認（第61条）／</p>
+                    <p>〔 ${b('p1-k2', '憲法改正')} 〕の発議（第96条）</p>
+                  </div>
+
+                  <p class="font-bold pt-1">・三権相互の抑制に関する権限</p>
+                  <div class="ws-box space-y-1.5">
+                    <p>内閣総理大臣の〔 ${b('p1-s1', '指名')} 〕権（第67条）</p>
+                    <p>衆議院の〔 ${b('p1-s2', '内閣不信任')} 〕議決権（第69条）</p>
+                    <p>〔 ${b('p1-s3', '弾劾裁判所')} 〕の設置（第64条）</p>
+                  </div>
+                  <div class="bg-slate-50 border border-slate-300 rounded p-2.5 text-xs text-slate-700">
+                    弾劾裁判所…裁判官の罷免や訴追に関する裁判をおこなう裁判所。両院各7名の議員で組織。
+                  </div>
+
+                  <p class="font-bold pt-1">・行政監督に関する権限</p>
+                  <div class="ws-box">
+                    〔 ⑫ ${b('p1-12', '国政調査権')} 〕（第62条）
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">国会の審議</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>・〔 ⑬ ${b('p1-13', '委員会制度')} 〕</p>
+                  <p>委員会による審議 → 本会議における議決</p>
+                  <div class="bg-slate-50 border border-slate-300 rounded p-2.5 text-xs">
+                    議決は多数決（第56条） ⇔ 少数意見に配慮した慎重な審議が原則
+                  </div>
+
+                  <div class="pt-3 space-y-2">
+                    <p class="font-bold">【国民の意思を政治に反映するために】</p>
+                    <p>〔 ⑭ ${b('p1-14', '党議拘束')} 〕…政党の所属議員は政党決定に従う必要がある <span class="text-xs text-slate-500">…空洞化</span></p>
+                    <p>〔 ⑮ ${b('p1-15', '国会審議活性化法')} 〕…政治家どうしの議論活性化と、政治主導の政策決定が目的</p>
+                    <p class="pt-1">EX）〔 ${b('p1-ex', '党首討論')} 〕</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 'p2',
+        chapter: '第2編 第2章',
+        title: '1 政治機構と国民生活 (2)',
+        pages: '2ページ',
+        render: () => `
+          <div class="border-b-2 border-slate-800 pb-3 mb-6 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-slate-500 block">第2編 第2章</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">1 政治機構と国民生活 (2)</h2>
+            </div>
+            <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">内閣・行政と官僚</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 左列 -->
+            <div class="space-y-6">
+              <section>
+                <div class="ws-heading">議院内閣制</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>行政権は内閣に帰属する</p>
+                  <p>内閣は、国会の信任に基づいて成り立つ（＝〔 ① ${b('p2-1', '議院内閣制')} 〕）</p>
+                  <div class="ws-box space-y-1.5 mt-2">
+                    <p>❶ 〔 ② ${b('p2-2', '内閣総理大臣')} 〕は国会議員のなかから選出（第67条）</p>
+                    <p>❷ 国務大臣の過半数は<span class="underline decoration-slate-400">国会議員</span>（第68条）</p>
+                    <p>❸ 内閣は国会に対して連帯して責任を負う（第66条3項）</p>
+                    <p>❹ 衆議院が〔 ③ ${b('p2-3', '内閣不信任')} 〕を議決した場合、内閣は衆議院を〔 ④ ${b('p2-4', '解散')} 〕するか、または〔 ⑤ ${b('p2-5', '総辞職')} 〕（第69条）</p>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">内閣の権限</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p class="font-bold">【内閣】</p>
+                  <p>…国会が制定した法律を執行する〔 ⑥ ${b('p2-6', '行政権')} 〕を行使</p>
+                  <p>…分野によっては、〔 ⑦ ${b('p2-7', '行政委員会')} 〕が権限を行使</p>
+                  <div class="bg-slate-50 border border-slate-300 rounded p-2 text-xs ml-4">
+                    内閣から独立した権限を保有<br>（例）公正取引委員会など
+                  </div>
+
+                  <p class="font-bold pt-2">・その他の権限</p>
+                  <div class="ws-box text-xs sm:text-sm space-y-1">
+                    <p>条約の締結、予算作成、政令の制定など（第73条）</p>
+                    <p>天皇の国事行為に対する助言と承認（第3条）</p>
+                    <p>最高裁判所長官の指名と裁判官の任命（第6条2項／第79条1項／第80条1項）</p>
+                  </div>
+
+                  <p class="font-bold pt-2">【内閣総理大臣】</p>
+                  <p>内閣の〔 ⑧ ${b('p2-8', '首長')} 〕</p>
+                  <div class="ws-box text-xs sm:text-sm space-y-1">
+                    <p>⇔ 憲法…国務大臣の任免権（第68条）</p>
+                    <p class="pl-6">行政各部の指揮監督権（第72条）</p>
+                    <p>⇔ 法律…〔 ⑨ ${b('p2-9', '閣議')} 〕の主宰（内閣法第4条）</p>
+                    <p class="pl-6">自衛隊の防衛出動命令、治安出動命令（自衛隊法第76条、第78条）など</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- 右列 -->
+            <div class="space-y-6">
+              <section>
+                <div class="ws-heading">行政権優位と官僚支配</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>国会…国権の最高機関</p>
+                  <p>⇔ 官僚機構が大きな役割（官主導社会）</p>
+                  <p class="pl-4">…専門的な知識や能力をもつ公務員</p>
+                  <p class="pl-4">…法律や予算の執行や法律案の作成などで大きな役割を果たす</p>
+                  <p>⇔ 〔 ⑩ ${b('p2-10', '委任立法')} 〕 国会からの委任を受けて内閣が立法</p>
+                  <p>⇔ 国会審議で官僚が質疑・答弁のシナリオを作成</p>
+                  <p>→ 〔 ⑪ ${b('p2-11', '官僚支配')} 〕 ←政治・行政改革の根本的な課題</p>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">官主導社会の転換</div>
+                <div class="space-y-2.5 text-sm leading-relaxed">
+                  <p class="font-bold">【行政の透明性の確保】</p>
+                  <p>・〔 ⑫ ${b('p2-12', 'オンブズパーソン')} 〕（行政監察官）の制度</p>
+                  <p class="pl-3 text-xs text-slate-600">…行政機関を外部から監視し、市民の苦情を処理</p>
+
+                  <p>・〔 ⑬ ${b('p2-13', '独立行政法人')} 〕の導入（2001年）</p>
+                  <p class="pl-3 text-xs text-slate-600">…行政事務の一部を省庁から独立した機関に任せることで、効率性・透明性の向上をはかる</p>
+
+                  <p>・〔 ⑭ ${b('p2-14', '行政手続法')} 〕（1993年）…許認可や行政指導の過程を透明化</p>
+                  <p>・〔 ⑮ ${b('p2-15', '情報公開法')} 〕…すべての人に行政文書の開示請求権を認める</p>
+
+                  <p>・政治家の立法・行政過程における指導力強化や〔 ⑯ ${b('p2-16', '天下り')} 〕の制限などの各種改革</p>
+                  <div class="bg-slate-50 border border-slate-300 rounded p-2 text-xs ml-4">
+                    退職した公務員が、在任した省庁と関連の深い民間団体に再就職すること
+                  </div>
+
+                  <p>・〔 ⑰ ${b('p2-17', '国家公務員倫理法')} 〕</p>
+                  <p class="pl-3 text-xs text-slate-600">…贈与や株取引の報告・公開、国家公務員倫理審査会・倫理監督官の設置などを定める</p>
+
+                  <p>・〔 ⑱ ${b('p2-18', '国家公務員制度改革基本法')} 〕</p>
+                  <p class="pl-3 text-xs text-slate-600">…内閣人事局による幹部人事の一元化など</p>
+                  <p class="pl-3">→ 縦割り行政の弊害の是正と、官僚主導の政治の転換</p>
+                  <p class="pl-5 text-xs">（メモ：${b('p2-memo', 'セクショナリズム')}）</p>
+                </div>
+              </section>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 'p3',
+        chapter: '第2編 第2章',
+        title: '2 人権保障と裁判所',
+        pages: '3ページ',
+        render: () => `
+          <div class="border-b-2 border-slate-800 pb-3 mb-6 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-slate-500 block">第2編 第2章</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">2 人権保障と裁判所</h2>
+            </div>
+            <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">司法権・裁判員制度</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 左列 -->
+            <div class="space-y-6">
+              <section>
+                <div class="ws-heading">国民の権利と裁判</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>〔 ① ${b('p3-1', '司法権')} 〕…具体的な紛争に法を適用することで裁定する国家権力</p>
+                  <p class="pl-6">→ 裁判所に属する（第76条1項）</p>
+
+                  <p class="font-bold pt-1">・裁判所の種類</p>
+                  <p>…〔 ② ${b('p3-2a', '最高')} 〕裁判所、〔 ${b('p3-2b', '下級')} 〕裁判所（高等裁判所、地方裁判所、家庭裁判所、簡易裁判所）</p>
+
+                  <p class="font-bold pt-1">・審級制度 ＝ 〔 ③ ${b('p3-3', '三審制')} 〕を採用…裁判を3回までおこなうことができる</p>
+                  <p class="pl-3">→ ${b('p3-3m', '審理の慎重を期し、誤りが生じないようにする')} ため</p>
+
+                  <p class="pt-1">・〔 ④ ${b('p3-4', '司法権の独立')} 〕（例：${b('p3-4m', '大津事件')}）</p>
+                  <p class="pl-3 text-xs text-slate-600">…裁判所が他の国家機関から干渉されず独立しているということ</p>
+
+                  <p class="font-bold pt-2">【憲法における規定】</p>
+                  <p>…裁判官の職権の独立（第76条3項）</p>
+                  <p>…裁判官の身分保障（第78条）</p>
+                  <div class="bg-slate-50 border border-slate-300 rounded p-2 text-xs">
+                    弾劾裁判所による裁判以外では、罷免されない
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">裁判の種類</div>
+                <table class="ws-table">
+                  <tbody>
+                    <tr>
+                      <td class="w-36 font-medium">〔 ${b('p3-t1', '民事')} 〕裁判</td>
+                      <td>私人間の権利義務に関する争いについての裁判</td>
+                    </tr>
+                    <tr>
+                      <td class="font-medium">〔 ${b('p3-t2', '刑事')} 〕裁判</td>
+                      <td>法を適用して刑罰を科すための裁判</td>
+                    </tr>
+                    <tr>
+                      <td class="font-medium">〔 ${b('p3-t3', '行政')} 〕裁判</td>
+                      <td>行政を相手として権利救済を求める裁判</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p class="text-sm mt-3">※〔 ${b('p3-sp', '特別')} 〕裁判所の設置は認められない（第76条2項）</p>
+              </section>
+            </div>
+
+            <!-- 右列 -->
+            <div class="space-y-6">
+              <section>
+                <div class="ws-heading">憲法の番人</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>〔 ⑥ ${b('p3-6', '違憲審査権')} 〕</p>
+                  <p>…一切の法律・命令などが憲法に違反しないかどうかを決定する権限（第81条）</p>
+                  <p>→ 立法権や行政権による基本的人権の侵害を防ぐ</p>
+                  <p>→ 最高裁判所が審査を最終的に確定（＝〔 ⑦ ${b('p3-7', '憲法の番人')} 〕）</p>
+
+                  <p class="pt-2">・〔 ⑧ ${b('p3-8', '統治行為論')} 〕</p>
+                  <p class="text-xs text-slate-600 pl-3">…高度に政治的な国家行為の合憲性については、政治部門の判断を最終のものとすべきであって、裁判所の違憲審査権は及ばない、とする考え方</p>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">国民と司法</div>
+                <div class="space-y-2.5 text-sm leading-relaxed">
+                  <p class="font-bold">【民主国家における裁判所】</p>
+                  <p>・憲法は国民に〔 ⑨ ${b('p3-9', '裁判を受ける権利')} 〕を保障（第32条）し、〔 ⑩ ${b('p3-10', '裁判の公開')} 〕を定めている（第82条）</p>
+                  <p>・〔 ⑪ ${b('p3-11', '国民審査')} 〕…最高裁判所の裁判官は、適任かどうかを国民投票により審査される（第79条2項・3項）</p>
+                  <p>・〔 ⑫ ${b('p3-12', '弾劾裁判所')} 〕…国会に設置される裁判所で、職務に違反する裁判官を訴追し辞めさせることができる（第64条）</p>
+
+                  <p class="font-bold pt-2">【裁判への市民参加】</p>
+                  <p>・〔 ⑬ ${b('p3-13', '裁判員制度')} 〕…〔 ${b('p3-13a', '18')} 〕歳以上の国民から選ばれた裁判員が、〔 ${b('p3-13b', '重大事件')} 〕の第一審で、有罪か無罪か、また、どのくらいの刑罰にするのかを、裁判官とともに決める制度</p>
+                  <p class="pl-4 text-xs">（関連：${b('p3-13m1', '陪審制')} ／ ${b('p3-13m2', '参審制')}）</p>
+
+                  <p>・〔 ⑭ ${b('p3-14', '検察審査会')} 〕…検察官が不起訴処分をおこなった場合、有権者からくじで選ばれた審査委員が、その処分の当否を判断する制度</p>
+                  <p class="text-xs text-slate-600">→ 同一の事件について審査会が再度起訴相当と判断した場合、裁判所が指定した弁護士が被疑者を起訴する制度（起訴議決制度）が新設</p>
+                </div>
+              </section>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 'p4',
+        chapter: '第2編 第2章',
+        title: '3 地方自治（表・裏）',
+        pages: '4〜5ページ',
+        render: () => `
+          <div class="border-b-2 border-slate-800 pb-3 mb-6 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-slate-500 block">第2編 第2章</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">3 地方自治（表・裏）</h2>
+            </div>
+            <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">表面（P.4）＋ 裏面（P.5）</span>
+          </div>
+
+          <!-- 表面 P.4 -->
+          <div class="mb-3 inline-block px-2.5 py-0.5 rounded bg-slate-800 text-white text-xs font-bold">表面（P.4）</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-8 border-b-2 border-dashed border-slate-300">
+            <div class="space-y-6">
+              <section>
+                <div class="ws-heading">地方自治と住民の暮らし</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>〔 ${b('p4-1', '地方自治')} 〕…地域の運営を地域住民や公共団体がおこなうこと</p>
+                  <div class="ws-box text-xs sm:text-sm">
+                    公園や学校などの公共施設の建設や運営<br>
+                    ごみの収集や処理<br>
+                    高齢者・児童・障がい者への福祉サービス など
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">地方自治の本旨</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                  <div class="ws-box">
+                    <p class="font-bold mb-1">〔 ${b('p4-2', '団体自治')} 〕</p>
+                    <p class="text-xs leading-relaxed">地方公共団体が法律の範囲内で条例や予算を作り、それに基づいて地域の行政をおこなうこと</p>
+                  </div>
+                  <div class="ws-box">
+                    <p class="font-bold mb-1">〔 ${b('p4-3', '住民自治')} 〕</p>
+                    <p class="text-xs leading-relaxed">地方公共団体の活動が、住民の意思と参加に基づいておこなわれること</p>
+                  </div>
+                </div>
+                <div class="ws-box mt-3 text-sm space-y-1.5">
+                  <p>住民は身近な地域での政治参加を通じて、政治を経験し、主権者としての精神や能力を磨くことができる</p>
+                  <p>＝〔 ${b('p4-4', '地方自治は民主主義の学校')} 〕（${b('p4-4a', 'トックビル')} ／ ${b('p4-4b', 'ブライス')}）</p>
+                </div>
+              </section>
+            </div>
+
+            <div class="space-y-5">
+              <p class="font-bold text-sm">【地方自治の制度】</p>
+              <div class="ws-box text-sm space-y-1">
+                <p class="font-bold">首長や地方議会議員の公選制（第93条2項）</p>
+                <p>…住民が直接選挙で首長と議会を別々に選出（〔 ${b('p4-5', '二元代表制')} 〕）</p>
+              </div>
+
+              <div class="ws-box text-sm space-y-1">
+                <p class="font-bold">特別法に関する住民投票（ ${b('p4-6', 'レファレンダム')} ）（第95条）</p>
+                <p class="text-xs">…特定の地方公共団体のみに適用される特別法を制定する場合、住民投票の過半数の賛成が必要</p>
+              </div>
+
+              <div class="ws-box text-sm space-y-1">
+                <p class="font-bold">直接請求権</p>
+                <p>…条例の制定・改廃の請求〔 ${b('p4-7', 'イニシアティブ')} 〕</p>
+                <p>…首長・議員・役員の解職請求、議会の解散請求〔 ${b('p4-8', 'リコール')} 〕</p>
+                <p>…行財政についての監査請求</p>
+              </div>
+
+              <div class="ws-box text-xs font-bold">行財政に関する情報公開</div>
+
+              <section>
+                <div class="ws-heading">戦後地方自治の課題</div>
+                <div class="space-y-2 text-sm">
+                  <p class="font-bold">【戦後の日本における地方自治】</p>
+                  <p>・委任事務の割合が高い（とくに国の指揮監督のもとに国の機関としておこなう〔 ${b('p4-9', '機関委任事務')} 〕）</p>
+                  <p>・国の許認可や指導を受ける事項が多い</p>
+                  <p>・〔 ${b('p4-10', '地方税')} 〕を中心とする自主財源の割合が低い</p>
+                  <p class="pl-3 text-xs text-slate-600">→ 自主的な財政運営が困難で、依存財源に頼る</p>
+
+                  <table class="ws-table mt-2 text-xs sm:text-sm">
+                    <tbody>
+                      <tr>
+                        <td class="w-36 font-medium">〔 ${b('p4-11', '地方交付税')} 〕</td>
+                        <td>地方公共団体間の財政格差是正のため、国税の一部を地方に交付する税（使途は指定されない）</td>
+                      </tr>
+                      <tr>
+                        <td class="font-medium">〔 ${b('p4-12', '国庫支出金')} 〕</td>
+                        <td>事業ごとに国が使途を指定して支出する補助金、負担金などの総称</td>
+                      </tr>
+                      <tr>
+                        <td class="font-medium">〔 ${b('p4-13', '地方債')} 〕</td>
+                        <td>地方公共団体が資金調達のために負担する債務</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p class="text-xs text-slate-600 pt-1">国庫支出金での<span class="font-bold">超過負担</span>や、国の直轄事業での地方分担金の問題</p>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- 裏面 P.5 -->
+          <div class="mt-6 mb-3 inline-block px-2.5 py-0.5 rounded bg-slate-800 text-white text-xs font-bold">裏面（P.5）</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-5">
+              <section>
+                <div class="ws-heading">地方分権改革</div>
+                <div class="space-y-3 text-sm">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div class="ws-box text-xs space-y-1">
+                      <p class="font-bold">1999年</p>
+                      <p>〔 ${b('p5-1', '地方分権一括法')} 〕</p>
+                      <p>…機関委任事務の廃止、国の地方に対する統制の緩和など</p>
+                    </div>
+                    <div class="space-y-2">
+                      <div class="ws-box text-xs">
+                        <p class="font-bold">〔 ${b('p5-2', '自治事務')} 〕</p>
+                        <p>地方公共団体が独自に処理できる事務</p>
+                      </div>
+                      <div class="ws-box text-xs">
+                        <p class="font-bold">〔 ${b('p5-3', '法定受託事務')} 〕</p>
+                        <p>本来、国が果たすべき役割にかかわる事務</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="ws-box text-xs space-y-1.5">
+                    <p class="font-bold">2004年〜 〔 ${b('p5-4', '三位一体改革')} 〕</p>
+                    <p>…国から地方への〔 ${b('p5-5', '税源移譲')} 〕</p>
+                    <p>…国から地方への〔 ${b('p5-6', '補助金の削減')} 〕</p>
+                    <p>…地方交付税の見直し</p>
+                    <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 mt-2">
+                      <div><span class="font-bold block">目的</span>地方財政の自立性向上、国と地方の財政再建</div>
+                      <div><span class="font-bold block">結果</span>国の財政再建が優先され、地方の財源が削減</div>
+                      <div><span class="font-bold block">課題</span>地方の自立性をより高めること、国と地方の税財源配分の再検討など</div>
+                    </div>
+                  </div>
+
+                  <div class="ws-box text-xs sm:text-sm space-y-1">
+                    <p>〔 ${b('p5-7', '市町村')} 〕（平成の大合併）の進展</p>
+                    <p>【背景】分権改革が長期不況や財政危機の時期と重なったため地方財源が充実しなかった</p>
+                    <p>【目的】地方財政の効率化</p>
+                  </div>
+
+                  <div class="ws-box text-sm">
+                    地域経済の衰退が進んで、〔 ${b('p5-8', '財政再建団体')} 〕に転落する自治体も
+                  </div>
+
+                  <p>➡ 財政再建を促す〔 ${b('p5-9', '地方財政健全化法')} 〕が施行、自主財源を増やすための<span class="font-bold">一括交付金制度</span>も一時実施</p>
+                  <p>・〔 ${b('p5-10', '地方創生法')} 〕の制定<br><span class="text-xs text-slate-600">持続可能な地域再生を促すための法律。国が一方的に支援するのではなく、自治体みずからが地域経済を活性化し雇用創出することを目的とする</span></p>
+                </div>
+              </section>
+            </div>
+
+            <div class="space-y-6">
+              <section>
+                <div class="ws-heading">新しい地方自治</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <div class="bg-slate-50 border border-slate-300 rounded p-2.5 text-xs">
+                    それぞれの地域に独自な地域づくりの理念や原則、自治体運営の基本ルールなどを定めた自治体の憲法のようなもの
+                  </div>
+                  <p class="font-bold pt-1">【住民と自治体の新しい協働のしくみ】</p>
+                  <p>21世紀〜 多くの地方自治体が〔 ${b('p5-11', '自治基本条例')} 〕制定</p>
+                  <p class="pl-6">→ 地方分権にともない〔 ${b('p5-12', '自治立法')} 〕の考え方が定着しつつある</p>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">住民投票</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>〔 ${b('p5-13', '住民投票')} 〕</p>
+                  <p>…原子力発電所や産業廃棄物処理施設の建設など、地域の重要課題に対して住民が直接意思を表明する制度</p>
+                  <p class="font-bold">→ 1990年代以降、全国的にひろがる</p>
+                  <p class="text-xs text-slate-600">【背景】…議会制民主主義の機能不全（住民と議会との間の意思のズレ）</p>
+                </div>
+              </section>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 'p6',
+        chapter: '第2編 第2章',
+        title: '4 選挙と政党（表・裏）',
+        pages: '6〜7ページ',
+        render: () => `
+          <div class="border-b-2 border-slate-800 pb-3 mb-6 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-slate-500 block">第2編 第2章</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">4 選挙と政党（表・裏）</h2>
+            </div>
+            <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">表面（P.6）＋ 裏面（P.7）</span>
+          </div>
+
+          <!-- 表面 P.6 -->
+          <div class="mb-3 inline-block px-2.5 py-0.5 rounded bg-slate-800 text-white text-xs font-bold">表面（P.6）</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-8 border-b-2 border-dashed border-slate-300">
+            <div class="space-y-5">
+              <section>
+                <div class="ws-heading">民主政治と選挙の役割</div>
+                <p class="text-sm">民主政治の根幹…選挙 → 選挙のしくみで民主政治のあり方が決まる</p>
+              </section>
+
+              <section>
+                <div class="ws-heading">選挙の基本原則</div>
+                <div class="space-y-1.5 text-sm">
+                  <p>かつておこなわれていた〔 ① ${b('p6-1', '制限選挙')} 〕</p>
+                  <p class="text-xs text-slate-600">…身分・財産・性別などで選挙権・被選挙権を制限</p>
+                  <p class="font-bold pt-2">【現在の選挙の原則】</p>
+                  <p>〔 ② ${b('p6-2', '普通選挙制')} 〕…一定の年齢に達した国民に参政権を保障</p>
+                  <p>〔 ③ ${b('p6-3', '平等選挙')} 〕…投票の価値に差を設けない</p>
+                  <p>〔 ④ ${b('p6-4', '秘密選挙')} 〕…投票の自由を保障</p>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">日本の選挙制度の現状</div>
+                <div class="space-y-1 text-sm">
+                  <p>議員定数の不均衡〔 ⑤ ${b('p6-5', '一票の格差問題')} 〕</p>
+                  <p class="text-xs text-slate-600">…各選挙区の議員定数と有権者数の比率の不均衡</p>
+                  <p class="text-xs text-slate-600">→ 平等選挙の原則に反するとして訴訟が続いている</p>
+
+                  <p class="font-bold pt-3">【現在の選挙制度】</p>
+                  <p>〔 ⑥ ${b('p6-6', '公職選挙法')} 〕の改正（2015年）</p>
+                  <p class="text-xs text-slate-600">…選挙権年齢が20歳から18歳への引き下げ、投票時間の延長、海外に住む日本人の投票が可能に（国政選挙）、ネット選挙（インターネット上の選挙運動）の解禁</p>
+
+                  <p class="font-bold pt-3">公職選挙法による規制</p>
+                  <p>…〔 ⑦ ${b('p6-7', '戸別訪問')} 〕の禁止、文書図画の規制</p>
+                  <p>…〔 ⑧ ${b('p6-8', '連座制')} 〕</p>
+                  <div class="bg-slate-50 border border-slate-300 rounded p-2 text-xs ml-4">
+                    候補者の関係者が選挙犯罪を犯した場合、候補者にも当選無効などの連帯責任が生じる制度
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="space-y-5">
+              <section>
+                <div class="ws-heading">選挙制度の種類</div>
+                <div class="space-y-3 text-sm">
+                  <div>
+                    <p>〔 ⑨ ${b('p6-9', '比例代表制')} 〕</p>
+                    <div class="ws-box text-xs sm:text-sm space-y-1 mt-1">
+                      <p>【選出方法】…国民が政党に投票し、各政党の得票数に比例して議席数を配分</p>
+                      <p>【特徴】…〔 ⑩ ${b('p6-10', '死票')} 〕が少ない、〔 ⑪ ${b('p6-11', '少数政党')} 〕に有利、公平な議席配</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p>〔 ⑫ ${b('p6-12', '小選挙区制')} 〕</p>
+                    <div class="ws-box text-xs sm:text-sm space-y-1 mt-1">
+                      <p>【選出方法】…1つの選挙区から〔 ${b('p6-12a', '1')} 〕名の代表者を選出</p>
+                      <p>【特徴】…〔 ⑩ ${b('p6-12b', '死票')} 〕が多い、大政党に有利、安定政治が可能</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p>〔 ⑬ ${b('p6-13', '大選挙区制')} 〕</p>
+                    <div class="ws-box text-xs sm:text-sm space-y-1 mt-1">
+                      <p>【選出方法】…1つの選挙区から〔 ${b('p6-13a', '2')} 〕以上の代表者を選出</p>
+                      <p>【特徴】…〔 ⑩ ${b('p6-13b', '死票')} 〕が少ない、少数政党に有利、少数意見の反映</p>
+                    </div>
+                  </div>
+
+                  <p class="pt-1">【衆議院】…小選挙区制＋比例代表制＝〔 ⑭ ${b('p6-14', '小選挙区比例代表並立制')} 〕</p>
+                  <p>【参議院】…〔 ⑮ ${b('p6-15', '非拘束名簿式比例代表制')} 〕＋選挙区選挙</p>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">政党の役割と政党政治</div>
+                <div class="space-y-2 text-sm">
+                  <p>〔 ⑯ ${b('p6-16', '政党')} 〕</p>
+                  <p class="text-xs text-slate-600">…政治に対して共通の意見や利益をもった集団 → 政策やマニフェストを掲げて、政権獲得をめざす</p>
+                  <div class="ws-box space-y-1.5 text-xs sm:text-sm">
+                    <p>〔 ⑰ ${b('p6-17', '与党')} 〕…選挙で多数の議席を獲得し、政権を担当する</p>
+                    <p>〔 ⑱ ${b('p6-18', '野党')} 〕…政権を批判し、対案を示して政権獲得をめざす</p>
+                  </div>
+
+                  <p class="font-bold pt-2">【政党政治のタイプ】</p>
+                  <div class="space-y-2 text-xs sm:text-sm">
+                    <div class="ws-box">
+                      <p>〔 ⑲ ${b('p6-19', '一党制')} 〕（政党が一つ） 【例】中国など</p>
+                    </div>
+                    <div class="ws-box">
+                      <p>〔 ⑳ ${b('p6-20', '二大政党制')} 〕（二つの有力な政党が対抗） 【例】アメリカ（共和党⇔民主党）など</p>
+                    </div>
+                    <div class="ws-box">
+                      <p>〔 ㉑ ${b('p6-21', '多党制')} 〕（三つ以上の有力政党が対抗） 【例】フランス、イタリア、ドイツなど</p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- 裏面 P.7 -->
+          <div class="mt-6 mb-3 inline-block px-2.5 py-0.5 rounded bg-slate-800 text-white text-xs font-bold">裏面（P.7）</div>
+          <section>
+            <div class="ws-heading">戦後の日本政治</div>
+            <table class="ws-table text-sm">
+              <tbody>
+                <tr>
+                  <th class="w-28">1955年〜</th>
+                  <td class="space-y-1">
+                    <p>社会党の再統一、自民党の誕生 〔 ㉒ ${b('p7-22', '55年体制')} 〕</p>
+                    <p class="text-xs text-slate-600">…保守政党と革新政党が保守優位のもとで対抗 ／ …自民党が政権維持</p>
+                    <p class="text-xs">→ 政治の安定と経済の成長 ⇔ <span class="font-bold">利益誘導型政治の横行</span></p>
+                  </td>
+                </tr>
+                <tr>
+                  <th>1993年</th>
+                  <td class="space-y-1">
+                    <p>非自民連立政権、〔 ㉓ ${b('p7-23', '細川')} 〕内閣の誕生 → <span class="font-bold">政治改革</span></p>
+                    <p class="text-xs">…小選挙区比例代表並立制の導入、</p>
+                    <p>〔 ㉔ ${b('p7-24', '政治資金規制')} 〕法の改正、〔 ㉕ ${b('p7-25', '政党助成法')} 〕の制定</p>
+                  </td>
+                </tr>
+                <tr>
+                  <th>2009年</th>
+                  <td class="space-y-1">
+                    <p>民主党、衆議院議員選挙で単独過半数（ ㉖ ${b('p7-26', '政権交代')} ）</p>
+                    <p class="text-xs">→ 社民党、国民新党と3党連立政権が発足</p>
+                  </td>
+                </tr>
+                <tr>
+                  <th>2012年</th>
+                  <td class="space-y-1">
+                    <p>自民党、衆議院議員選挙で単独過半数（政権交代）</p>
+                    <p class="text-xs">→ 自公連立政権復活 ／ → 2014、17、21年の総選挙でも勝利</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        `
+      },
+      {
+        id: 'p8',
+        chapter: '第2編 第2章',
+        title: '5 政治参加と世論',
+        pages: '8ページ',
+        render: () => `
+          <div class="border-b-2 border-slate-800 pb-3 mb-6 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-slate-500 block">第2編 第2章</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">5 政治参加と世論</h2>
+            </div>
+            <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">利益集団・メディア・NPO</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-6">
+              <section>
+                <div class="ws-heading">利益集団と大衆運動</div>
+                <div class="space-y-2.5 text-sm leading-relaxed">
+                  <p>・〔 ① ${b('p8-1', '圧力団体')} 〕</p>
+                  <p class="text-xs text-slate-600 pl-3">…経営者団体や職業団体など、共通の利害のもとに組織された利益集団</p>
+
+                  <p>・〔 ② ${b('p8-2', '大衆運動')} 〕（例：労働運動、消費者運動、女性運動など）</p>
+                  <p class="text-xs text-slate-600 pl-3">…より広い階層の意見・信条・利益や、特定の社会問題について、社会や政治に訴え、世論形成をはかる</p>
+                  <p>→ 近年は特定の問題に対する運動をおこなう〔 ③ ${b('p8-3', '単一争点集団')} 〕が増加</p>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">情報化時代のメディアと世論</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>・〔 ④ ${b('p8-4', '世論')} 〕…公的なことがらに関する人々の意見</p>
+                  <p class="font-bold pt-1">【世論形成に大きな影響を及ぼすもの】</p>
+                  <p>・〔 ⑤ ${b('p8-5', 'マス・メディア')} 〕（新聞やテレビなど）</p>
+                  <p>・ソーシャル・ネットワーキング・サービス（〔 ⑥ ${b('p8-6', 'SNS')} 〕）</p>
+                  <p class="pl-3 text-xs text-slate-600">→ 情報化時代の民主政治の方向が左右される</p>
+                  <p class="text-xs text-slate-500 pl-3">※メディアリテラシー（メディアを上手に活用する力）／フェイクニュース・ディープフェイク</p>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">政治参加の停滞と新たな可能性</div>
+                <div class="space-y-1.5 text-sm">
+                  <p class="font-bold">【近年の問題】</p>
+                  <p>…投票率の低下 ／ …〔 ⑦ ${b('p8-7', '無党派層')} 〕の増加（支持政党をもたない層）</p>
+                  <p class="font-bold pt-1">【原因】</p>
+                  <p>→ 政治的〔 ${b('p8-7b', '無関心')} 〕の拡大</p>
+                  <p class="text-xs text-slate-600">→ 多くの国民が投票の効果や政党の役割に限界を感じていること など</p>
+                  <p class="text-xs text-slate-500 pt-1">※リースマン（米）：&lt;伝統的無関心&gt;（自分に関係ないと思う・知らない）／ &lt;現代的無関心&gt;（政治に失望している）</p>
+                </div>
+              </section>
+            </div>
+
+            <div class="space-y-6">
+              <section class="space-y-1.5 text-sm">
+                <p class="font-bold">【政治参加の停滞を打破する新たな可能性】</p>
+                <p>→ 市民活動やボランティア活動</p>
+                <p>→ 住民投票</p>
+                <p>→ インターネットを通じた情報の受発信など</p>
+              </section>
+
+              <section>
+                <div class="ws-heading">市民社会とガバナンス</div>
+                <div class="space-y-2.5 text-sm leading-relaxed">
+                  <p>・<span class="font-bold">NPO</span>（特定非営利活動法人）</p>
+                  <p class="text-xs text-slate-600">…福祉や街づくりなどの分野で、営利を目的とせずに、公益の実現をめざして活動する市民団体</p>
+
+                  <div class="ws-box space-y-1">
+                    <p class="font-bold">1998年</p>
+                    <p>〔 ⑧ ${b('p8-8', 'NPO法（特定非営利活動促進法）')} 〕の成立</p>
+                    <p class="text-xs text-slate-600">…NPOに法人格を認めて、その活動を支援することが目的</p>
+                  </div>
+
+                  <p>→ 政府と市民団体が協働して公共政策作り実施する〔 ⑨ ${b('p8-9', 'ガバナンス')} 〕がこれまで以上に必要</p>
+                  <p class="text-xs text-slate-500 pt-2">※フィルターバブル（自分に合わない意見が排除される）／ エコーチェンバー（自分の意見が増幅される）</p>
+                </div>
+              </section>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 'p9',
+        chapter: '第2編 第3章',
+        title: '1 経済社会の形成と変容（表・裏）',
+        pages: '9〜10ページ',
+        render: () => `
+          <div class="border-b-2 border-slate-800 pb-3 mb-6 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-slate-500 block">第2編 第3章</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">1 経済社会の形成と変容（表・裏）</h2>
+            </div>
+            <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">表面（P.9）＋ 裏面（P.10）</span>
+          </div>
+
+          <!-- 表面 P.9 -->
+          <div class="mb-3 inline-block px-2.5 py-0.5 rounded bg-slate-800 text-white text-xs font-bold">表面（P.9）</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-8 border-b-2 border-dashed border-slate-300">
+            <div class="space-y-5">
+              <section>
+                <div class="ws-heading">経済とは</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>〔 ${b('p9-0', '経済')} 〕…生産から消費に至る一連の社会活動</p>
+                  <div class="ws-box flex flex-wrap items-center gap-3 text-sm bg-slate-50/70">
+                    <div class="text-xs font-bold border border-slate-400 rounded px-2 py-1 bg-white">企業 ⇄ 個人<br><span class="font-normal text-slate-500">(労働/賃金・生産/購入消費)</span></div>
+                    <div class="space-y-1">
+                      <p>〔 ① ${b('p9-1', '財')} 〕や <span class="text-xs text-slate-500">（食料や衣服のように形があるもの）</span></p>
+                      <p>〔 ② ${b('p9-2', 'サービス')} 〕 <span class="text-xs text-slate-500">（医療や通信のように形がないもの）</span></p>
+                    </div>
+                  </div>
+
+                  <p class="pt-2">〔 ③ ${b('p9-3', 'トレードオフ')} 〕…有用な資源を配分する際、ある用途に使えばほかの用途には使えないという関係</p>
+                  <div class="ws-box text-xs sm:text-sm space-y-1">
+                    <p>❶ 有限な資源をどのような用途に〔 ${b('p9-3a', '配分')} 〕するか</p>
+                    <p>❷ 生産された財をどのように〔 ${b('p9-3b', '分配')} 〕するか</p>
+                    <p>経済において、〔 ${b('p9-3c', '選択')} 〕の問題が最も重要</p>
+                  </div>
+                </div>
+              </section>
+
+              <section class="space-y-2 text-sm">
+                <p class="font-bold">【資本主義の経済体制】</p>
+                <p><span class="font-bold">資本主義</span>…多くの国で採用されている経済体制</p>
+                <p class="pl-3">⬇ この経済体制のもとでは…</p>
+                <p>〔 ④ ${b('p9-4', '市場')} 〕における価格の働きが、「❶社会全体としての資源の配分」と「❷その結果生産された財の分配」を調整</p>
+                <p class="text-xs pt-1">※メモ：${b('p9-4m', '機会費用')}…選ばなかった方を選んでいたら得られたはずの利益</p>
+                <p class="text-xs">※資本主義（${b('p9-4m2', '生産手段の私有')}）：資本家→雇用→労働者（労働力の商品化）→${b('p9-4m3', '利潤の最大化')}</p>
+              </section>
+            </div>
+
+            <div class="space-y-5">
+              <section>
+                <div class="ws-heading">資本主義経済の成立</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p class="font-bold">【資本主義経済の特徴】</p>
+                  <p>❶ 機械や原材料など〔 ⑤ ${b('p9-5', '生産手段の私有')} 〕を認める</p>
+                  <p>❷ ほとんどの財・サービスが商品として生産される ＝ 労働力の〔 ⑥ ${b('p9-6', '商品化')} 〕</p>
+                  <p>❸ 私企業による〔 ⑦ ${b('p9-7', '利潤追求')} 〕の自由を認める</p>
+
+                  <p class="font-bold pt-2">【資本主義経済の成立と発展】</p>
+                  <p><span class="underline">19世紀なかば</span></p>
+                  <p>…〔 ⑧ ${b('p9-8', '産業革命')} 〕を経たイギリスで成立</p>
+                  <p>…〔 ⑨ ${b('p9-9', '自由競争的資本')} 〕主義（産業資本主義）</p>
+                  <p class="pt-1">・経済学者〔 ⑩ ${b('p9-10', 'アダム＝スミス')} 〕</p>
+                  <div class="ws-box text-xs sm:text-sm">
+                    〔 ${b('p9-10a', '分業')} 〕による利益を説き、自由競争が需要と供給を自動的に調整するしくみを明らかにした
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">独占と寡占</div>
+                <div class="space-y-1.5 text-sm">
+                  <p><span class="underline">19世紀末</span>…製鉄業における技術革新</p>
+                  <p><span class="underline">20世紀</span>…重化学工業の発展</p>
+                  <p>→ 資本の集積・集中によって生まれた少数の大企業が市場を支配 ＝〔 ⑪ ${b('p9-11', '独占資本主義')} 〕</p>
+                  <p class="text-xs text-slate-600 pt-1">※市場のはたらき：${b('p9-11m1', '需要')}と${b('p9-11m2', '供給')} → 修正：有効需要が必要 → ${b('p9-11m3', '大きな政府')}</p>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- 裏面 P.10 -->
+          <div class="mt-6 mb-3 inline-block px-2.5 py-0.5 rounded bg-slate-800 text-white text-xs font-bold">裏面（P.10）</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-5">
+              <section>
+                <div class="ws-heading">混合経済</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>〔 ${b('p10-y', '1929')} 〕年…世界大恐慌（世界恐慌）</p>
+                  <p><span class="underline">1930年代</span>…慢性的な大不況と大量失業 ➡〔 ⑫ ${b('p10-12', '有効需要政策')} 〕</p>
+                  <p>経済学者〔 ⑬ ${b('p10-13', 'ケインズ')} 〕</p>
+                  <div class="ws-box text-xs sm:text-sm space-y-1">
+                    <p>不況時には、市場の自動調整に任せずに、政府の積極的な介入によって経済を調整し、完全雇用を実現すべき（＝〔 ⑭ ${b('p10-14', '修正資本主義')} 〕）</p>
+                    <p>⇔ 市場への自由放任（ ⑮ ${b('p10-15', 'レッセ・フェール')} ）</p>
+                  </div>
+                  <p>アメリカの〔 ⑯ ${b('p10-16', 'ニューディール政策')} 〕も同じ考え方</p>
+                  <p>→ 第二次大戦後、資本主義諸国が積極的に採用、民間部門と公共部門からなる〔 ⑰ ${b('p10-17', '混合経済')} 〕が成立</p>
+                  <p>→ 「⑱ ${b('p10-18', '大きな政府')} 」が定着</p>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">現代の資本主義</div>
+                <table class="ws-table text-xs sm:text-sm">
+                  <tbody>
+                    <tr>
+                      <th class="w-24">1960〜70年代</th>
+                      <td>大量失業や貧困は減少。インフレーションや〔 ⑲ ${b('p10-19', 'スタグフレーション')} 〕、公害などの問題</td>
+                    </tr>
+                    <tr>
+                      <th>1970年代後半</th>
+                      <td>「⑳ ${b('p10-20', '小さな政府')} 」の主張が登場（「大きな政府」を批判）<br>→〔 ㉑ ${b('p10-21', 'フリードマン')} 〕らによる〔 ㉒ ${b('p10-22', 'マネタリズム')} 〕が代表的理論</td>
+                    </tr>
+                    <tr>
+                      <th>1980年代</th>
+                      <td>〔 ㉓ ${b('p10-23', 'サッチャー')} 〕政権（イギリス）、〔 ㉔ ${b('p10-24', 'レーガン')} 〕政権（アメリカ）<br>→〔 ㉕ ${b('p10-25', '新自由主義')} 〕…規制緩和・国営企業の民営化などを進める</td>
+                    </tr>
+                    <tr>
+                      <th>〔 ${b('p10-26y', '1989')} 〕年</th>
+                      <td>〔 ㉖ ${b('p10-26', '冷戦終結')} 〕（→市場経済が世界全体に広まる）<br>→ ヒト・モノ・カネ・情報が国境をこえて自由に行き交う経済の〔 ㉗ ${b('p10-27', 'グローバル化')} 〕（グローバリゼーション）の進展</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </section>
+            </div>
+
+            <div class="space-y-5">
+              <section>
+                <div class="ws-heading">社会主義経済の形成と変容</div>
+                <div class="space-y-2.5 text-sm leading-relaxed">
+                  <p>〔 ㉘ ${b('p10-28', 'マルクス')} 〕</p>
+                  <div class="ws-box text-xs sm:text-sm">
+                    ドイツの思想家。資本主義の矛盾を克服して、自由で平等な社会を実現するものとして〔 ㉙ ${b('p10-29', '社会主義')} 〕を主張
+                  </div>
+
+                  <table class="ws-table text-xs sm:text-sm">
+                    <tbody>
+                      <tr>
+                        <th class="w-20">1917年</th>
+                        <td>〔 ㉚ ${b('p10-30', 'ロシア革命')} 〕…〔 ㉛ ${b('p10-31', 'ソビエト')} 〕政権が成立<br>→ 第二次世界大戦後には、東欧・アジアにも社会主義国が誕生</td>
+                      </tr>
+                      <tr>
+                        <th>1989年</th>
+                        <td>東欧諸国で共産党一党独裁の廃止 → 社会主義体制崩壊</td>
+                      </tr>
+                      <tr>
+                        <th>1991年</th>
+                        <td>〔 ㉜ ${b('p10-32', 'ソ連解体')} 〕<br>〔 ㉝ ${b('p10-33', 'ゴルバチョフ')} 〕書記長による〔 ㉞ ${b('p10-34', 'ペレストロイカ')} 〕も成果をあげられなかった</td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <p>⇔ 中国：〔 ㉟ ${b('p10-35', '改革・開放')} 〕政策（1970年代末）</p>
+                  <p class="text-xs sm:text-sm">…〔 ㊱ ${b('p10-36', '社会主義市場経済')} 〕のスローガンのもと、経済特区を設けて外国資本を導入</p>
+
+                  <div class="bg-slate-50 border border-slate-200 rounded p-2.5 text-xs space-y-1 mt-2">
+                    <p class="font-bold">社会主義の特徴（メモ）</p>
+                    <p>・生産手段の ${b('p10-m1', '国有化')} …中央当局による管理</p>
+                    <p>・${b('p10-m2', '計画経済')} …中央当局が経済的な資源を配分する方法を事前に定める</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 'p11',
+        chapter: '第2編 第3章',
+        title: '2 市場のしくみ（表・裏）',
+        pages: '11〜12ページ',
+        render: () => `
+          <div class="border-b-2 border-slate-800 pb-3 mb-6 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-slate-500 block">第2編 第3章</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">2 市場のしくみ（表・裏）</h2>
+            </div>
+            <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">表面（P.11）＋ 裏面（P.12）</span>
+          </div>
+
+          <!-- 表面 P.11 -->
+          <div class="mb-3 inline-block px-2.5 py-0.5 rounded bg-slate-800 text-white text-xs font-bold">表面（P.11）</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-8 border-b-2 border-dashed border-slate-300">
+            <div class="space-y-6">
+              <section>
+                <div class="ws-heading">三つの経済主体</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>現代の経済：市場を中心に生産と消費が結びつく</p>
+                  <p class="pl-4">→ 三つの〔 ① ${b('p11-1', '経済主体')} 〕からなる</p>
+                  <p>● 〔 ② ${b('p11-2', '企業')} 〕…家計からの労働を用いて財やサービスを生産</p>
+                  <p>● 〔 ③ ${b('p11-3', '家計')} 〕…労働力を提供して賃金をえて、市場で財やサービスを購入</p>
+                  <p>● 〔 ④ ${b('p11-4', '政府')} 〕…家計や企業から租税を徴収し、財・サービスを供給</p>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">市場の自動調整作用</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p>市場の〔 ⑤ ${b('p11-5', '自動調整作用')} 〕</p>
+                  <p class="text-xs text-slate-600">…市場での価格の動きによって、需要と供給が自動的に調整されるしくみ</p>
+                  <div class="ws-box text-xs sm:text-sm">
+                    <span class="font-bold">アダム＝スミス：</span>「人は自分の利益のみを追求して経済活動を営んでいるのに（自由競争）、社会全体としては大きな混乱もなく、市場はうまく機能している」
+                  </div>
+                  <p class="pt-1">＝「⑥ ${b('p11-6', '見えざる手')} 」によって導かれていると表現</p>
+                </div>
+              </section>
+            </div>
+
+            <div class="space-y-5">
+              <section>
+                <div class="ws-heading">需要・供給の法則</div>
+                <span class="text-xs ml-2">（${b('p11-m0', '市場メカニズム')}）</span>
+
+                <!-- 需要・供給曲線 SVG図 -->
+                <div class="my-3 p-3 bg-slate-50 border border-slate-200 rounded-lg flex flex-col sm:flex-row items-center gap-3">
+                  <svg viewBox="0 0 240 175" class="w-56 shrink-0 text-xs">
+                    <!-- 軸 -->
+                    <line x1="35" y1="15" x2="35" y2="145" stroke="#334155" stroke-width="1.5"/>
+                    <line x1="35" y1="145" x2="220" y2="145" stroke="#334155" stroke-width="1.5"/>
+                    <text x="12" y="20" fill="#334155" font-size="10">価格</text>
+                    <text x="190" y="162" fill="#334155" font-size="10">取引量</text>
+                    <!-- 目盛り -->
+                    <text x="5" y="45" fill="#475569" font-size="9">200円</text>
+                    <text x="5" y="85" fill="#475569" font-size="9">130円</text>
+                    <text x="8" y="122" fill="#475569" font-size="9">80円</text>
+                    <text x="32" y="158" fill="#475569" font-size="9">0</text>
+                    <text x="68" y="158" fill="#475569" font-size="9">500個</text>
+                    <text x="112" y="158" fill="#475569" font-size="9">1000個</text>
+                    <text x="155" y="158" fill="#475569" font-size="9">1500個</text>
+                    <!-- 点線 -->
+                    <line x1="35" y1="42" x2="170" y2="42" stroke="#94a3b8" stroke-dasharray="3,2"/>
+                    <line x1="35" y1="82" x2="125" y2="82" stroke="#94a3b8" stroke-dasharray="3,2"/>
+                    <line x1="35" y1="118" x2="170" y2="118" stroke="#94a3b8" stroke-dasharray="3,2"/>
+                    <line x1="125" y1="82" x2="125" y2="145" stroke="#94a3b8" stroke-dasharray="3,2"/>
+                    <!-- 需要曲線 D-D' -->
+                    <path d="M 55 25 Q 115 80 195 130" fill="none" stroke="#0f172a" stroke-width="2"/>
+                    <text x="52" y="22" fill="#0f172a" font-weight="bold" font-size="10">D (需要曲線)</text>
+                    <text x="195" y="135" fill="#0f172a" font-weight="bold" font-size="10">D'</text>
+                    <!-- 供給曲線 S-S' -->
+                    <path d="M 55 132 Q 125 85 190 25" fill="none" stroke="#0f172a" stroke-width="2"/>
+                    <text x="192" y="25" fill="#0f172a" font-weight="bold" font-size="10">S' (供給曲線)</text>
+                    <text x="48" y="138" fill="#0f172a" font-weight="bold" font-size="10">S</text>
+                    <!-- 交点 -->
+                    <circle cx="125" cy="82" r="4" fill="#dc2626"/>
+                    <text x="95" y="38" fill="#475569" font-size="9">超過供給</text>
+                    <text x="95" y="128" fill="#475569" font-size="9">超過需要</text>
+                  </svg>
+                  <div class="text-xs space-y-2">
+                    <p>交点の価格：${b('p11-eq', '均衡価格')}</p>
+                    <p>需要：${b('p11-m1', '買い手の欲しい気持ち')}</p>
+                    <p>供給：${b('p11-m2', '売り手の売りたい気持ち')}</p>
+                  </div>
+                </div>
+
+                <div class="space-y-2 text-sm">
+                  <p class="font-bold">生産者は基本的に…</p>
+                  <div class="ws-box text-xs sm:text-sm">商品の価格上昇 → 生産量を ${b('p11-p1', '増やす')}</div>
+                  <div class="ws-box text-xs sm:text-sm">商品の価格下落 → 生産量を ${b('p11-p2', '減らす')}</div>
+                  <p class="text-xs sm:text-sm pt-1">市場の働きで、生産量の増減にあわせて資源（労働力や原材料）の配分も増減</p>
+                  <p>…需要量と供給量が一致する点で価格が決まる（⑦ ${b('p11-7', '市場の効率性')} ）</p>
+                  <p class="text-xs text-slate-600">※曲線の移動・価格弾力性についても確認（生活必需品＝${b('p11-el1', '価格弾力性 小')} ／ ぜいたく品＝${b('p11-el2', '価格弾力性 大')}）</p>
+                </div>
+              </section>
+
+              <section>
+                <div class="ws-heading">競争と技術革新</div>
+                <div class="space-y-1.5 text-sm">
+                  <p class="font-bold">企業どうしの競争…</p>
+                  <p class="text-xs">→ 新技術により生産費用低下・超過利潤発生 ／ → 他企業も新技術導入 → 商品価格下落・利潤減少</p>
+                  <div class="ws-box text-sm">
+                    企業間競争による〔 ⑧ ${b('p11-8', '技術革新')} 〕 → 生産性の上昇
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- 裏面 P.12 -->
+          <div class="mt-6 mb-3 inline-block px-2.5 py-0.5 rounded bg-slate-800 text-white text-xs font-bold">裏面（P.12）</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-5">
+              <section>
+                <div class="ws-heading">市場の寡占化</div>
+                <div class="space-y-2 text-sm leading-relaxed">
+                  <p class="font-bold">【企業の性質】</p>
+                  <p>生産規模の拡大によって〔 ⑨ ${b('p12-9', '規模の利益を得ようとする')} 〕を得ようとする市場の〔 ⑩ ${b('p12-10', '占有率')} 〕を高めようとして競争する</p>
+                  <p>→〔 ⑪ ${b('p12-11', '寡占（独占）')} 〕市場…少数の企業のみが生き残る市場</p>
+
+                  <p class="font-bold pt-2">【寡占市場の特徴】</p>
+                  <p class="underline">企業どうしが協調的に行動する傾向</p>
+                  <p>・企業どうしの協定によって価格を決める〔 ⑫ ${b('p12-12', 'カルテル')} 〕</p>
+                  <p>・〔 ⑬ ${b('p12-13', 'プライスリーダー（価格先導者）')} 〕に他の企業が追随して価格を決定（＝〔 ⑭ ${b('p12-14', '管理価格')} 〕）</p>
+                  <p>→ 価格が下がりにくくなる傾向（⑮ 価格の ${b('p12-15a', '下方硬直性')} ）</p>
+
+                  <p class="pt-2">製品の差別化（デザイン・アフターサービスなど）による〔 ⑮ ${b('p12-15b', '非価格競争')} 〕（価格以外の競争）が強まる</p>
+                  <p class="text-xs text-slate-600">➡ 宣伝や広告の競争が激化 → 消費者が不利益を被ることも</p>
+
+                  <div class="ws-box text-xs sm:text-sm space-y-1 mt-2">
+                    <p>〔 ⑯ ${b('p12-16', '独占禁止法')} 〕による規制</p>
+                    <p class="text-xs text-slate-600">…企業間の公正な競争の促進</p>
+                    <p>→〔 ⑰ ${b('p12-17', '公正取引委員会')} 〕による監視</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="space-y-5">
+              <section>
+                <div class="ws-heading">市場の失敗</div>
+                <div class="space-y-3 text-sm leading-relaxed">
+                  <div>
+                    <p>・〔 ⑱ ${b('p12-18', '外部不経済')} 〕</p>
+                    <p class="text-xs text-slate-600 pl-3">公害や環境破壊など市場の外で生じる社会的なマイナス効果</p>
+                  </div>
+
+                  <div>
+                    <p>・〔 ⑲ ${b('p12-19', '公共財')} 〕（道路や公園など）</p>
+                    <p class="pl-3">…〔 ⑳ ${b('p12-20', '非競合性')} 〕と〔 ㉑ ${b('p12-21', '非排除性')} 〕の性質から、民間企業による供給を期待できない</p>
+                  </div>
+
+                  <p class="pl-4">⬇</p>
+                  <p>〔⑱〕や〔⑲〕などに関しては市場だけは適切な資源配分を達成できない（ ㉒ ${b('p12-22', '市場の失敗')} ）</p>
+                  <p>→ 政府の介入が必要になる</p>
+
+                  <div class="pt-1">
+                    <p>・〔 ㉓ ${b('p12-23', '情報の非対称性')} 〕</p>
+                    <p class="text-xs text-slate-600 pl-3">商品やサービスの質について必要な情報が得られないために消費者が不利益をこうむる（ex 自動車や家、専門知識を要するもの）</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    const STORAGE_KEY = 'koumin_red_sheet_revealed_v1';
+    let currentPrintIndex = 0;
+    let revealedMap = {};
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) revealedMap = JSON.parse(raw) || {};
+      } catch (e) {
+        revealedMap = {};
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(revealedMap));
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    function getBlankIdsInPrint(printObj) {
+      const temp = document.createElement('div');
+      temp.innerHTML = printObj.render();
+      return Array.from(temp.querySelectorAll('[data-blank-id]')).map(el => el.dataset.blankId);
+    }
+
+    function updateProgressUI() {
+      const currentPrint = PRINTS[currentPrintIndex];
+      const currentButtons = document.querySelectorAll('#sheetContainer .blank-btn');
+      const total = currentButtons.length;
+      let revealedCount = 0;
+      currentButtons.forEach(btn => {
+        if (revealedMap[btn.dataset.blankId]) revealedCount++;
+      });
+      document.getElementById('headerProgressText').textContent = `${revealedCount} / ${total}`;
+      document.getElementById('pageIndicator').textContent = `${currentPrintIndex + 1} / ${PRINTS.length}（${currentPrint.pages}）`;
+
+      // サイドバーの進捗表示も更新
+      renderSidebarList();
+    }
+
+    function renderSidebarList() {
+      const nav = document.getElementById('printListNav');
+      const groups = {};
+      PRINTS.forEach((p, idx) => {
+        if (!groups[p.chapter]) groups[p.chapter] = [];
+        groups[p.chapter].push({ print: p, idx });
+      });
+
+      let html = '';
+      for (const [chapter, items] of Object.entries(groups)) {
+        html += `<div>
+          <p class="px-2 mb-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">${chapter}</p>
+          <div class="space-y-1">`;
+        items.forEach(({ print, idx }) => {
+          const ids = getBlankIdsInPrint(print);
+          const done = ids.filter(id => revealedMap[id]).length;
+          const active = idx === currentPrintIndex;
+          html += `
+            <button type="button" data-select-print="${idx}" class="w-full text-left px-3 py-2.5 rounded-lg text-sm transition flex items-start justify-between gap-2 ${
+              active
+                ? 'bg-rose-50 text-rose-700 font-bold border border-rose-200 shadow-sm'
+                : 'text-slate-700 hover:bg-slate-100 border border-transparent'
+            }">
+              <span class="leading-snug">${print.title}</span>
+              <span class="text-[11px] px-1.5 py-0.5 rounded-full shrink-0 ${
+                active ? 'bg-rose-600 text-white' : 'bg-slate-200/80 text-slate-600'
+              }">${done}/${ids.length}</span>
+            </button>
+          `;
+        });
+        html += `</div></div>`;
+      }
+      nav.innerHTML = html;
+    }
+
+    function renderMobileSelect() {
+      const sel = document.getElementById('mobilePrintSelect');
+      sel.innerHTML = PRINTS.map((p, idx) =>
+        `<option value="${idx}" ${idx === currentPrintIndex ? 'selected' : ''}>${p.chapter} ${p.title}</option>`
+      ).join('');
+    }
+
+    function applyButtonVisual(btn, isRevealed) {
+      if (isRevealed) {
+        btn.classList.remove('hidden-ans');
+        btn.classList.add('revealed-ans');
+        btn.setAttribute('aria-pressed', 'true');
+      } else {
+        btn.classList.remove('revealed-ans');
+        btn.classList.add('hidden-ans');
+        btn.setAttribute('aria-pressed', 'false');
+      }
+    }
+
+    function renderCurrentPrint() {
+      const printObj = PRINTS[currentPrintIndex];
+      const container = document.getElementById('sheetContainer');
+      container.innerHTML = printObj.render();
+
+      container.querySelectorAll('.blank-btn').forEach(btn => {
+        const id = btn.dataset.blankId;
+        applyButtonVisual(btn, Boolean(revealedMap[id]));
+      });
+
+      document.getElementById('prevPrintBtn').disabled = currentPrintIndex === 0;
+      document.getElementById('nextPrintBtn').disabled = currentPrintIndex === PRINTS.length - 1;
+      renderMobileSelect();
+      updateProgressUI();
+    }
+
+    function selectPrint(index) {
+      if (index < 0 || index >= PRINTS.length) return;
+      currentPrintIndex = index;
+      renderCurrentPrint();
+      closeDrawer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openDrawer() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('drawerBackdrop').classList.remove('hidden');
+    }
+
+    function closeDrawer() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('drawerBackdrop').classList.add('hidden');
+    }
+
+    // イベント設定
+    document.getElementById('sheetContainer').addEventListener('click', (e) => {
+      const btn = e.target.closest('.blank-btn');
+      if (!btn) return;
+      const id = btn.dataset.blankId;
+      revealedMap[id] = !revealedMap[id];
+      applyButtonVisual(btn, Boolean(revealedMap[id]));
+      saveState();
+      updateProgressUI();
+    });
+
+    document.getElementById('printListNav').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-select-print]');
+      if (!btn) return;
+      selectPrint(Number(btn.dataset.selectPrint));
+    });
+
+    document.getElementById('mobilePrintSelect').addEventListener('change', (e) => {
+      selectPrint(Number(e.target.value));
+    });
+
+    document.getElementById('hideAllBtn').addEventListener('click', () => {
+      document.querySelectorAll('#sheetContainer .blank-btn').forEach(btn => {
+        const id = btn.dataset.blankId;
+        revealedMap[id] = false;
+        applyButtonVisual(btn, false);
+      });
+      saveState();
+      updateProgressUI();
+    });
+
+    document.getElementById('showAllBtn').addEventListener('click', () => {
+      document.querySelectorAll('#sheetContainer .blank-btn').forEach(btn => {
+        const id = btn.dataset.blankId;
+        revealedMap[id] = true;
+        applyButtonVisual(btn, true);
+      });
+      saveState();
+      updateProgressUI();
+    });
+
+    document.getElementById('resetAllStorageBtn').addEventListener('click', () => {
+      revealedMap = {};
+      saveState();
+      renderCurrentPrint();
+    });
+
+    document.getElementById('prevPrintBtn').addEventListener('click', () => selectPrint(currentPrintIndex - 1));
+    document.getElementById('nextPrintBtn').addEventListener('click', () => selectPrint(currentPrintIndex + 1));
+    document.getElementById('menuToggleBtn').addEventListener('click', openDrawer);
+    document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+    document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+
+    // 初期化
+    loadState();
+    renderCurrentPrint();
+  </script>
+</body>
+</html>
